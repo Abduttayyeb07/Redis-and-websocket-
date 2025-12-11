@@ -480,11 +480,11 @@ export class TradesService {
       ),
       ranked AS (
         SELECT base.*,
-               ${worthZig.replaceAll('t.', 'base.')} AS worth_zig,
-               (${worthZig.replaceAll('t.', 'base.')}) * $${zigUsdIdx} AS worth_usd,
+               ${worthZig.split('t.').join('base.')} AS worth_zig,
+               (${worthZig.split('t.').join('base.')}) * $${zigUsdIdx} AS worth_usd,
                COUNT(*) OVER() AS total
         FROM base
-        ${filters.length ? `WHERE ${filters.map(f => f.replaceAll('t.', 'base.')).join(' AND ')}` : ''}
+        ${filters.length ? `WHERE ${filters.map(f => f.split('t.').join('base.')).join(' AND ')}` : ''}
         ORDER BY base.created_at DESC
         LIMIT ${limit} OFFSET ${offset}
       )

@@ -213,7 +213,7 @@ export async function processHeight(h) {
             if (baseExpRaw == null) {
               debug('[price/skip] meta not ready for base token', {
                 token_id: pool.base_id,
-                denom:   pool.base_denom,
+                denom: pool.base_denom,
               });
               return;
             }
@@ -232,7 +232,7 @@ export async function processHeight(h) {
             if (RbRaw == null || RqRaw == null) {
               debug('[price/skip] cannot map reserves to base/quote', {
                 pool: pool.pool_id,
-                base_denom:  pool.base_denom,
+                base_denom: pool.base_denom,
                 quote_denom: pool.quote_denom,
                 res1d, res2d,
               });
@@ -254,7 +254,7 @@ export async function processHeight(h) {
             if (price != null && Number.isFinite(price) && price > 0) {
               const quoteRaw = (offer === pool.quote_denom)
                 ? Number(offerAmt || 0)
-                : Number(retAmt   || 0);
+                : Number(retAmt || 0);
               const volZig = quoteRaw / 1e6; // UZIG always has 6 decimals
 
               const bucket = new Date(
@@ -267,15 +267,36 @@ export async function processHeight(h) {
                 vol_zig: volZig,
                 trade_inc: 1,
               });
+              console.log("TX TRADE PAYLOAD:",row.txHash, row.off);
+              
               await publishTrade({
-                pool_id: pool.pool_id,
-                token_id: pool.base_id,
-                ts: timestamp,
-                price,
-                vol_zig: volZig,
+                pool_id: row.pool_id,
+                token_id: row.token_id,
+                ts: row.ts,                 // or leave undefined to default to now
+                price: row.price,           // ZIG per token
+                vol_zig: row.vol_zig,       // trade size in ZIG
                 trade_inc: 1,
-                liquidity_zig: null,
+                liquidity_zig: row.liquidity_zig,
+
+                // 🔹 these MUST come from your DB / event parsing:
+                tx_hash: tx_hash,                       // or event.txHash
+                pair_contract: pair_contract,           // or pool contract
+                signer: signer,                         // wallet address
+                direction: row.direction,                   // 'buy' | 'sell' | 'provide' | 'withdraw'
+                is_router: row.is_router,                   // boolean
+
+                offer_denom: offer,
+                ask_denom: ask,
+
+                offer_amount_base: offerAmt,   // string (raw)
+                ask_amount_base: askAmt,       // string (raw)
+                return_amount_base: askAmt,
+
+                offer_amount: row.offer_amount,             // human
+                ask_amount: row.ask_amount,
+                return_amount: row.return_amount,
               });
+
 
               await upsertPrice(pool.base_id, pool.pool_id, price, true);
             }
@@ -289,7 +310,7 @@ export async function processHeight(h) {
     // ─────────────────────────────────────────────────────────────────────
     // liquidity (provide/withdraw)  ← fixed for withdraw
     // ─────────────────────────────────────────────────────────────────────
-    const provides  = wasmByAction(wasms, 'provide_liquidity');
+    const provides = wasmByAction(wasms, 'provide_liquidity');
     const withdraws = wasmByAction(wasms, 'withdraw_liquidity');
     const liqs = [...provides, ...withdraws];
 
@@ -332,8 +353,8 @@ export async function processHeight(h) {
         isProvide
           ? (le.m.get('share'))
           : (le.m.get('withdrawn_share') || le.m.get('withdraw_share') ||
-             le.m.get('liquidity')      || le.m.get('burn_share')     ||
-             le.m.get('burnt_share')    || le.m.get('share'))
+            le.m.get('liquidity') || le.m.get('burn_share') ||
+            le.m.get('burnt_share') || le.m.get('share'))
       );
 
       const msgIndex = Number(le.m.get('msg_index') ?? li);
@@ -347,7 +368,7 @@ export async function processHeight(h) {
           pool_id: pool.pool_id, pair_contract: pairContract,
           action, direction: action,
           offer_asset_denom: null, offer_amount_base: null,
-          ask_asset_denom:   null, ask_amount_base:   null,
+          ask_asset_denom: null, ask_amount_base: null,
           return_amount_base: shareBase,
           is_router: false,
           reserve_asset1_denom: res1d, reserve_asset1_amount_base: res1a,

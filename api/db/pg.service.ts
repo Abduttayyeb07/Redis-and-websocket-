@@ -7,11 +7,11 @@ export class PgService implements OnModuleDestroy {
 
   constructor() {
     this.pool = new Pool({
-      host: process.env.PG_HOST,
-      port: Number(process.env.PG_PORT || 6432),
-      database: process.env.PG_DATABASE,
-      user: process.env.PG_USER,
-      password: process.env.PG_PASSWORD,
+      host: process.env.PG_HOST || '159.223.28.88',
+      port: Number(process.env.PG_PORT || 5434),
+      database: process.env.PG_DATABASE || 'zigdex',
+      user: process.env.PG_USER || 'zigdex',
+      password: process.env.PG_PASSWORD || 'zigdex',
 
       // pool sizing for API services (keep modest; let PgBouncer fan-in)
       max: Number(process.env.DB_POOL_MAX || 12),
@@ -23,8 +23,8 @@ export class PgService implements OnModuleDestroy {
       connectionTimeoutMillis: Number(process.env.DB_CONN_TIMEOUT_MS || 10_000),
 
       // allows process to exit when only the pool is left idle
-      allowExitOnIdle: true,
-    });
+      // allowExitOnIdle: true,
+    } as any);
   }
 
   /**

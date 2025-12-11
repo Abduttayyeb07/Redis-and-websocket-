@@ -1,4 +1,4 @@
-// bin/start-jobs.js
+// bin/start-jobs.js (CJS-friendly)
 import 'dotenv/config';
 import { init } from '../lib/db.js';
 import { info } from '../lib/log.js';
@@ -17,9 +17,8 @@ import { startRedisOhlcv } from '../jobs/redis-ohlcv.js';
 import { startTokenRedisStats } from '../jobs/token-redis-stats.js';
 
 async function main() {
-  console.log('start-jobs from:', import.meta.url);
   await init();
-  info('jobs: starting…');
+  info('jobs: starting');
 
   // periodic jobs
   matrix.start();
@@ -33,7 +32,7 @@ async function main() {
   startIbcMetaRefresher();
   startTokenRedisStats();
 
-  // 🔔 fast-track listener
+  // fast-track listener
   startFasttrackListener();
 
   if (process.env.ENABLE_REDIS_OHLCV === '1') {
@@ -41,7 +40,7 @@ async function main() {
   }
 
   // keep process alive
-  setInterval(()=>{}, 1<<30);
+  setInterval(() => {}, 1 << 30);
 }
 
 main().catch(e => {

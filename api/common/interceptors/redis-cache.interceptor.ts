@@ -140,8 +140,11 @@ export class RedisCacheInterceptor implements NestInterceptor {
       const cached = await client!.get(key);
       if (cached) {
         res?.setHeader?.('X-Cache', 'HIT');
-        // Return cached JSON
-        return of(JSON.parse(cached));
+        // Return cached JSON. Ensure we only call JSON.parse on strings.
+        if (typeof cached === 'string') {
+          return of(JSON.parse(cached));
+        }
+        return of(cached as any);
       }
     } catch {
       // If Redis read fails, just bypass
